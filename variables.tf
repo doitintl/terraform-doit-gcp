@@ -1,0 +1,81 @@
+variable "scope_kind" {
+  description = "What DoiT gets access to: `gcp_organization`, `gcp_project` or `gcp_dataset`."
+  type        = string
+
+  validation {
+    condition     = contains(["gcp_organization", "gcp_project", "gcp_dataset"], var.scope_kind)
+    error_message = "scope_kind must be gcp_organization, gcp_project or gcp_dataset."
+  }
+}
+
+variable "organization_id" {
+  description = "Numeric organization ID. Required when scope_kind is gcp_organization."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.organization_id == null ? true : can(regex("^[1-9][0-9]{0,24}$", var.organization_id))
+    error_message = "organization_id must be a numeric organization ID."
+  }
+}
+
+variable "project_id" {
+  description = "For gcp_project, the project to connect. For gcp_dataset, the project that holds the dataset. For gcp_organization, the project that hosts the service account DoiT impersonates."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.project_id))
+    error_message = "project_id must be a Google Cloud project ID."
+  }
+}
+
+variable "dataset_id" {
+  description = "BigQuery dataset to connect. Required when scope_kind is gcp_dataset."
+  type        = string
+  default     = null
+}
+
+variable "service_account_id" {
+  description = "Account ID (the part of the email before `@`) of the service account to create for DoiT. Required when scope_kind is gcp_dataset; otherwise DoiT's default is used."
+  type        = string
+  default     = null
+}
+
+variable "role_id" {
+  description = "ID of the custom IAM role to create. Null uses DoiT's default."
+  type        = string
+  default     = null
+}
+
+variable "features" {
+  description = "Cloud Connect features to enable. `core` is always required. Which other features are offered depends on your DoiT subscription and the scope; for example `attribute` is offered for projects only."
+  type        = set(string)
+  default     = ["core"]
+
+  validation {
+    condition     = contains(var.features, "core")
+    error_message = "features must include core."
+  }
+}
+
+variable "bigquery_finops_location" {
+  description = "BigQuery location of the log-sink dataset of the `bigquery-finops` feature. Null uses DoiT's default (US)."
+  type        = string
+  default     = null
+}
+
+variable "billing" {
+  description = "Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Null connects no billing account."
+  type = object({
+    billing_account_id = string
+    export_project_id  = string
+    export_dataset_id  = string
+  })
+  default = null
+}
+
+variable "iam_propagation_wait" {
+  description = "How long to wait after the IAM changes before registering with DoiT, since Google applies IAM changes with a delay."
+  type        = string
+  default     = "60s"
+}
