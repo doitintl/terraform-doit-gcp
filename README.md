@@ -55,7 +55,7 @@ Before applying, enable the **detailed usage cost** export of that billing accou
 
 ### Already connected
 
-A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, disconnect it in the Console first, then apply this module. The setup script's default service account and role IDs (`doit-cmp`, `doit_cmp_role`) then already exist: either delete them, set `service_account_id` and `role_id` to new IDs, or `terraform import` them. Once imported, Terraform owns the role's permissions and the service account's description.
+A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, disconnect it in the Console first, then apply this module. The setup script's default service account and role IDs (`doit-cmp`, `doit_cmp_role`) then already exist: either delete them, set `service_account_id` and `role_id` to new IDs, or `terraform import` them. Once imported, Terraform owns the role's permissions and the service account's description. For a dataset, also remove the setup script's access entry for that service account from the dataset first, since dataset access entries cannot be imported.
 
 Google keeps a deleted custom role for 7 days, and creating a role with the same ID in that time restores it with its old bindings.
 
