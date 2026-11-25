@@ -17,3 +17,8 @@ output "billing_account_status" {
   description = "Status of the billing account connection: `pending` until DoiT has activated it, then `active` or `failed`. Null when no billing account is connected."
   value       = var.billing == null ? null : doit_billing_gcp_account.this[0].status
 }
+
+output "billing_account_failure_reason" {
+  description = "Why DoiT could not activate the billing account connection, when billing_account_status is `failed`"
+  value       = var.billing == null ? null : doit_billing_gcp_account.this[0].failure_reason
+}

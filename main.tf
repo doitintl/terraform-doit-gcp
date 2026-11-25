@@ -40,13 +40,6 @@ resource "google_service_account" "doit" {
   display_name = "DoiT Console"
   description  = local.setup.customerBinding
 
-  lifecycle {
-    precondition {
-      condition     = module.requirements.requirements_satisfied
-      error_message = "DoiT cannot set up this connection: ${module.requirements.findings}"
-    }
-  }
-
   depends_on = [google_project_service.this]
 }
 
@@ -84,13 +77,13 @@ resource "google_project_iam_member" "doit" {
   member  = google_service_account.doit.member
 }
 
-resource "google_bigquery_dataset_iam_member" "doit" {
+resource "google_bigquery_dataset_access" "doit" {
   count = local.is_dataset ? 1 : 0
 
-  project    = local.sa_project
-  dataset_id = var.dataset_id
-  role       = google_project_iam_custom_role.doit[0].name
-  member     = google_service_account.doit.member
+  project       = local.sa_project
+  dataset_id    = var.dataset_id
+  role          = google_project_iam_custom_role.doit[0].name
+  user_by_email = google_service_account.doit.email
 }
 
 resource "google_project_iam_custom_role" "dataset_project" {
@@ -127,7 +120,7 @@ resource "time_sleep" "iam_propagation" {
   depends_on = [
     google_organization_iam_member.doit,
     google_project_iam_member.doit,
-    google_bigquery_dataset_iam_member.doit,
+    google_bigquery_dataset_access.doit,
     google_project_iam_member.dataset_project,
     google_service_account_iam_member.doit_impersonation,
   ]

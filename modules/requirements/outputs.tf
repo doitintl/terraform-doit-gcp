@@ -1,16 +1,11 @@
 output "setup" {
   description = "Parameters of DoiT's Google Cloud setup artifact"
   value       = jsondecode(local.artifact.parameters)
-}
 
-output "requirements_satisfied" {
-  description = "Whether DoiT can set up the connection as requested"
-  value       = local.artifact.requirements_satisfied
-}
-
-output "findings" {
-  description = "Why DoiT cannot set up the connection, as JSON"
-  value       = jsonencode(local.artifact.findings)
+  precondition {
+    condition     = local.artifact.requirements_satisfied
+    error_message = "DoiT cannot set up this connection: ${jsonencode(concat(data.doit_cloudconnect_gcp_requirements.this.preconditions.findings, data.doit_cloudconnect_gcp_requirements.this.identity.findings, local.artifact.findings))}"
+  }
 }
 
 output "catalog_version" {

@@ -37,7 +37,7 @@ module "doit_cloudconnect" {
 
 ### Features
 
-`core` is always required. The features offered depend on your DoiT subscription and on the scope; the `doit_cloudconnect_gcp_requirements` data source lists them. If a feature is not offered, the plan stops and names it.
+Organizations and projects need `core`; datasets offer only dataset features. The features offered depend on your DoiT subscription and on the scope; the `doit_cloudconnect_gcp_requirements` data source lists them. If a feature is not offered, the plan stops and names it.
 
 ### Billing account
 
@@ -52,6 +52,12 @@ For customers who do not buy Google Cloud through DoiT, `billing` also connects 
 ```
 
 Before applying, enable the **detailed usage cost** export of that billing account into that dataset in the Cloud Billing console. Google offers no API for this step. The module grants DoiT's service account read access to the billing account and the dataset, then connects it. DoiT activates the connection within about 40 minutes; `billing_account_status` shows `pending` until then, and the next plan shows `active` or `failed`.
+
+### Already connected
+
+A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, disconnect it in the Console first, then apply this module. The setup script's default service account and role IDs (`doit-cmp`, `doit_cmp_role`) then already exist: either delete them, set `service_account_id` and `role_id` to new IDs, or `terraform import` them. Once imported, Terraform owns the role's permissions and the service account's description.
+
+Google keeps a deleted custom role for 7 days, and creating a role with the same ID in that time restores it with its old bindings.
 
 ### Permissions to apply
 
@@ -92,8 +98,8 @@ The identity running Terraform needs to create service accounts and custom roles
 | ---- | ---- |
 | [doit_billing_gcp_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/billing_gcp_account) | resource |
 | [doit_cloudconnect_gcp_connection.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_gcp_connection) | resource |
-| [google_bigquery_dataset_iam_member.billing_export](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_iam_member) | resource |
-| [google_bigquery_dataset_iam_member.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_iam_member) | resource |
+| [google_bigquery_dataset_access.billing_export](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |
+| [google_bigquery_dataset_access.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |
 | [google_billing_account_iam_member.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/billing_account_iam_member) | resource |
 | [google_organization_iam_custom_role.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/organization_iam_custom_role) | resource |
 | [google_organization_iam_member.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/organization_iam_member) | resource |
@@ -116,8 +122,8 @@ The identity running Terraform needs to create service accounts and custom roles
 | bigquery_finops_location | BigQuery location of the log-sink dataset of the `bigquery-finops` feature. Null uses DoiT's default (US). | `string` | `null` | no |
 | billing | Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Null connects no billing account. | ```object({ billing_account_id = string export_project_id = string export_dataset_id = string })``` | `null` | no |
 | dataset_id | BigQuery dataset to connect. Required when scope_kind is gcp_dataset. | `string` | `null` | no |
-| features | Cloud Connect features to enable. `core` is always required. Which other features are offered depends on your DoiT subscription and the scope; for example `attribute` is offered for projects only. | `set(string)` | ```[ "core" ]``` | no |
-| iam_propagation_wait | How long to wait after the IAM changes before registering with DoiT, since Google applies IAM changes with a delay. | `string` | `"60s"` | no |
+| features | Cloud Connect features to enable. Organizations and projects need `core`; datasets offer only dataset features. Which features are offered depends on your DoiT subscription and the scope; for example `attribute` is offered for projects only. | `set(string)` | ```[ "core" ]``` | no |
+| iam_propagation_wait | How long to wait after the IAM changes before registering with DoiT. DoiT refuses a registration until Google has applied the changes, which Google documents as typically 2 minutes and sometimes 7 or more. | `string` | `"7m"` | no |
 | organization_id | Numeric organization ID. Required when scope_kind is gcp_organization. | `string` | `null` | no |
 | role_id | ID of the custom IAM role to create. Null uses DoiT's default. | `string` | `null` | no |
 | service_account_id | Account ID (the part of the email before `@`) of the service account to create for DoiT. Required when scope_kind is gcp_dataset; otherwise DoiT's default is used. | `string` | `null` | no |
@@ -126,6 +132,7 @@ The identity running Terraform needs to create service accounts and custom roles
 
 | Name | Description |
 | ---- | ----------- |
+| billing_account_failure_reason | Why DoiT could not activate the billing account connection, when billing_account_status is `failed` |
 | billing_account_status | Status of the billing account connection: `pending` until DoiT has activated it, then `active` or `failed`. Null when no billing account is connected. |
 | connection_id | ID of the Cloud Connect connection |
 | role_id | ID of the custom IAM role granted to the service account |

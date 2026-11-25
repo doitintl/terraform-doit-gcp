@@ -11,13 +11,13 @@ resource "google_billing_account_iam_member" "doit" {
   member             = local.billing_member
 }
 
-resource "google_bigquery_dataset_iam_member" "billing_export" {
+resource "google_bigquery_dataset_access" "billing_export" {
   for_each = toset([for grant in local.billing_grants : grant.role if grant.target == "export_dataset"])
 
-  project    = var.billing.export_project_id
-  dataset_id = var.billing.export_dataset_id
-  role       = each.value
-  member     = local.billing_member
+  project       = var.billing.export_project_id
+  dataset_id    = var.billing.export_dataset_id
+  role          = each.value
+  user_by_email = module.requirements.billing_service_account_email
 }
 
 resource "time_sleep" "billing_iam_propagation" {
@@ -27,7 +27,7 @@ resource "time_sleep" "billing_iam_propagation" {
 
   depends_on = [
     google_billing_account_iam_member.doit,
-    google_bigquery_dataset_iam_member.billing_export,
+    google_bigquery_dataset_access.billing_export,
   ]
 }
 

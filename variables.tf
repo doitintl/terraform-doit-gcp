@@ -48,14 +48,9 @@ variable "role_id" {
 }
 
 variable "features" {
-  description = "Cloud Connect features to enable. `core` is always required. Which other features are offered depends on your DoiT subscription and the scope; for example `attribute` is offered for projects only."
+  description = "Cloud Connect features to enable. Organizations and projects need `core`; datasets offer only dataset features. Which features are offered depends on your DoiT subscription and the scope; for example `attribute` is offered for projects only."
   type        = set(string)
   default     = ["core"]
-
-  validation {
-    condition     = contains(var.features, "core")
-    error_message = "features must include core."
-  }
 }
 
 variable "bigquery_finops_location" {
@@ -75,7 +70,7 @@ variable "billing" {
 }
 
 variable "iam_propagation_wait" {
-  description = "How long to wait after the IAM changes before registering with DoiT, since Google applies IAM changes with a delay."
+  description = "How long to wait after the IAM changes before registering with DoiT. DoiT refuses a registration until Google has applied the changes, which Google documents as typically 2 minutes and sometimes 7 or more."
   type        = string
-  default     = "60s"
+  default     = "7m"
 }

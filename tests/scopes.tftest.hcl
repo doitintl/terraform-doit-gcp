@@ -5,8 +5,6 @@ mock_provider "time" {}
 override_module {
   target = module.requirements
   outputs = {
-    requirements_satisfied        = true
-    findings                      = "[]"
     catalog_version               = "catalog-1"
     billing_service_account_email = null
     billing_grants                = []
@@ -31,7 +29,7 @@ run "project_grants_the_role_on_the_project" {
   command = plan
 
   assert {
-    condition     = length(google_project_iam_member.doit) == 1 && length(google_organization_iam_member.doit) == 0 && length(google_bigquery_dataset_iam_member.doit) == 0
+    condition     = length(google_project_iam_member.doit) == 1 && length(google_organization_iam_member.doit) == 0 && length(google_bigquery_dataset_access.doit) == 0
     error_message = "a project connection must bind the role on the project only"
   }
 
@@ -87,13 +85,12 @@ run "dataset_grants_the_role_on_the_dataset_and_the_project_prerequisites" {
     scope_kind         = "gcp_dataset"
     dataset_id         = "example_dataset"
     service_account_id = "doit-dataset"
+    features           = ["example-dataset-feature"]
   }
 
   override_module {
     target = module.requirements
     outputs = {
-      requirements_satisfied        = true
-      findings                      = "[]"
       catalog_version               = "catalog-1"
       billing_service_account_email = null
       billing_grants                = []
@@ -111,7 +108,7 @@ run "dataset_grants_the_role_on_the_dataset_and_the_project_prerequisites" {
   }
 
   assert {
-    condition     = length(google_bigquery_dataset_iam_member.doit) == 1 && length(google_project_iam_member.doit) == 0
+    condition     = length(google_bigquery_dataset_access.doit) == 1 && length(google_project_iam_member.doit) == 0
     error_message = "a dataset connection must bind its role on the dataset, not the project"
   }
 
@@ -140,8 +137,6 @@ run "billing_grants_each_role_where_doit_asks_then_connects" {
   override_module {
     target = module.requirements
     outputs = {
-      requirements_satisfied        = true
-      findings                      = "[]"
       catalog_version               = "catalog-1"
       billing_service_account_email = "billing-reader@example-doit.iam.gserviceaccount.com"
       billing_grants = [
@@ -166,7 +161,7 @@ run "billing_grants_each_role_where_doit_asks_then_connects" {
   }
 
   assert {
-    condition     = google_bigquery_dataset_iam_member.billing_export["roles/bigquery.dataViewer"].dataset_id == "billing_export"
+    condition     = google_bigquery_dataset_access.billing_export["roles/bigquery.dataViewer"].dataset_id == "billing_export" && google_bigquery_dataset_access.billing_export["roles/bigquery.dataViewer"].user_by_email == "billing-reader@example-doit.iam.gserviceaccount.com"
     error_message = "the dataset role must be granted on the export dataset"
   }
 
@@ -174,40 +169,4 @@ run "billing_grants_each_role_where_doit_asks_then_connects" {
     condition     = doit_billing_gcp_account.this[0].billing_account_id == "012345-6789AB-CDEF01"
     error_message = "the billing account must be connected"
   }
-}
-
-run "unmet_requirements_stop_the_plan" {
-  command = plan
-
-  override_module {
-    target = module.requirements
-    outputs = {
-      requirements_satisfied        = false
-      findings                      = "[{\"code\":\"feature_not_entitled\"}]"
-      catalog_version               = "catalog-1"
-      billing_service_account_email = null
-      billing_grants                = []
-      setup = {
-        projectId           = "example-project"
-        serviceAccountId    = "doit-cmp"
-        roleId              = "doit_cmp_role"
-        permissions         = ["resourcemanager.projects.get"]
-        impersonationMember = "serviceAccount:impersonator@example-doit.iam.gserviceaccount.com"
-        customerBinding     = "doit-cloud-connect-owner:0000000000000000000000000000000000000000000000000000000000000000"
-        enableServices      = ["cloudresourcemanager.googleapis.com", "serviceusage.googleapis.com"]
-      }
-    }
-  }
-
-  expect_failures = [google_service_account.doit]
-}
-
-run "features_without_core_are_refused" {
-  command = plan
-
-  variables {
-    features = ["attribute"]
-  }
-
-  expect_failures = [var.features]
 }
