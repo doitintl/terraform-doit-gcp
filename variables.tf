@@ -60,11 +60,12 @@ variable "bigquery_finops_location" {
 }
 
 variable "billing" {
-  description = "Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Null connects no billing account."
+  description = "Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Set grant_export_access to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console. Null connects no billing account."
   type = object({
-    billing_account_id = string
-    export_project_id  = string
-    export_dataset_id  = string
+    billing_account_id  = string
+    export_project_id   = string
+    export_dataset_id   = string
+    grant_export_access = optional(bool, true)
   })
   default = null
 }

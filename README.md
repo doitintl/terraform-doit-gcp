@@ -57,6 +57,8 @@ Before applying, enable the **detailed usage cost** export of that billing accou
 
 A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, disconnect it in the Console first, then apply this module. The setup script's default service account and role IDs (`doit-cmp`, `doit_cmp_role`) then already exist: either delete them, set `service_account_id` and `role_id` to new IDs, or `terraform import` them. Once imported, Terraform owns the role's permissions and the service account's description. For a dataset, also remove the setup script's access entry for that service account from the dataset first, since dataset access entries cannot be imported.
 
+If DoiT's billing service account can already read the export dataset, for example because you connected billing in the DoiT Console, set `grant_export_access = false` in `billing`. Dataset access entries cannot be imported, so Terraform cannot take over the existing one; it stays as you created it.
+
 Google keeps a deleted custom role for 7 days, and creating a role with the same ID in that time restores it with its old bindings.
 
 ### Permissions to apply
@@ -120,7 +122,7 @@ The identity running Terraform needs to create service accounts and custom roles
 | project_id | For gcp_project, the project to connect. For gcp_dataset, the project that holds the dataset. For gcp_organization, the project that hosts the service account DoiT impersonates. | `string` | n/a | yes |
 | scope_kind | What DoiT gets access to: `gcp_organization`, `gcp_project` or `gcp_dataset`. | `string` | n/a | yes |
 | bigquery_finops_location | BigQuery location of the log-sink dataset of the `bigquery-finops` feature. Null uses DoiT's default (US). | `string` | `null` | no |
-| billing | Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Null connects no billing account. | ```object({ billing_account_id = string export_project_id = string export_dataset_id = string })``` | `null` | no |
+| billing | Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Set grant_export_access to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console. Null connects no billing account. | ```object({ billing_account_id = string export_project_id = string export_dataset_id = string grant_export_access = optional(bool, true) })``` | `null` | no |
 | dataset_id | BigQuery dataset to connect. Required when scope_kind is gcp_dataset. | `string` | `null` | no |
 | features | Cloud Connect features to enable. Organizations and projects need `core`; datasets offer only dataset features. Which features are offered depends on your DoiT subscription and the scope; for example `attribute` is offered for projects only. | `set(string)` | ```[ "core" ]``` | no |
 | iam_propagation_wait | How long to wait after the IAM changes before registering with DoiT. DoiT refuses a registration until Google has applied the changes, which Google documents as typically 2 minutes and sometimes 7 or more. | `string` | `"7m"` | no |

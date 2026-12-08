@@ -170,3 +170,52 @@ run "billing_grants_each_role_where_doit_asks_then_connects" {
     error_message = "the billing account must be connected"
   }
 }
+
+run "billing_keeps_existing_export_access_when_told" {
+  command = plan
+
+  variables {
+    billing = {
+      billing_account_id  = "012345-6789AB-CDEF01"
+      export_project_id   = "example-project"
+      export_dataset_id   = "billing_export"
+      grant_export_access = false
+    }
+  }
+
+  override_module {
+    target = module.requirements
+    outputs = {
+      catalog_version               = "catalog-1"
+      billing_service_account_email = "billing-reader@example-doit.iam.gserviceaccount.com"
+      billing_grants = [
+        { role = "roles/billing.viewer", target = "billing_account" },
+        { role = "roles/bigquery.dataViewer", target = "export_dataset" },
+      ]
+      setup = {
+        projectId           = "example-project"
+        serviceAccountId    = "doit-cmp"
+        roleId              = "doit_cmp_role"
+        permissions         = ["resourcemanager.projects.get"]
+        impersonationMember = "serviceAccount:impersonator@example-doit.iam.gserviceaccount.com"
+        customerBinding     = "doit-cloud-connect-owner:0000000000000000000000000000000000000000000000000000000000000000"
+        enableServices      = ["cloudresourcemanager.googleapis.com", "serviceusage.googleapis.com"]
+      }
+    }
+  }
+
+  assert {
+    condition     = google_billing_account_iam_member.doit["roles/billing.viewer"].member == "serviceAccount:billing-reader@example-doit.iam.gserviceaccount.com"
+    error_message = "the billing account role must go to DoiT's billing service account"
+  }
+
+  assert {
+    condition     = length(google_bigquery_dataset_access.billing_export) == 0
+    error_message = "existing access to the export dataset must be left alone"
+  }
+
+  assert {
+    condition     = doit_billing_gcp_account.this[0].billing_account_id == "012345-6789AB-CDEF01"
+    error_message = "the billing account must be connected"
+  }
+}

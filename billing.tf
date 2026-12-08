@@ -12,7 +12,7 @@ resource "google_billing_account_iam_member" "doit" {
 }
 
 resource "google_bigquery_dataset_access" "billing_export" {
-  for_each = toset([for grant in local.billing_grants : grant.role if grant.target == "export_dataset"])
+  for_each = toset([for grant in local.billing_grants : grant.role if grant.target == "export_dataset" && var.billing.grant_export_access])
 
   project       = var.billing.export_project_id
   dataset_id    = var.billing.export_dataset_id
