@@ -64,4 +64,4 @@ CI also runs `terraform validate` on the module and on `examples/*` with Terrafo
 
 ## Releases
 
-Pushing a `vX.Y.Z` tag on `main` publishes that version to the Terraform Registry via webhook and triggers `.github/workflows/release.yml`, which creates a GitHub Release with auto-generated notes. Published tags must never be moved or deleted. Do not create or push tags unless explicitly asked.
+Pushing a `vX.Y.Z` tag on `main` triggers `.github/workflows/release.yml`, which creates a GitHub Release with auto-generated notes. Once a maintainer has published the module on the Terraform Registry, a one-time manual step after the first tag, the Registry publishes every such tag via webhook. Published tags must never be moved or deleted. Do not create or push tags unless explicitly asked.
