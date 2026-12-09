@@ -5,9 +5,9 @@
 Please do not open a public GitHub issue for security findings.
 
 Report vulnerabilities in this repository or in the published `doitintl/doit/gcp`
-Terraform module by email, to the address given under "Investigating and reporting bugs" in DoiT's
-[Vulnerability Reward Program](https://help.doit.com/docs/vendor-information/bug-bounty-program).
-The program also defines scope, eligibility, and the disclosure rules that apply to every report.
+Terraform module to **vulnerability-report@doit.com**. Reports are handled under DoiT's
+[Vulnerability Reward Program](https://help.doit.com/docs/vendor-information/bug-bounty-program),
+which also defines scope, eligibility, and the disclosure rules that apply to every report.
 
 A useful report includes:
 
@@ -24,7 +24,7 @@ This repository contains a Terraform module that creates Google Cloud IAM resour
 using the operator's own credentials. Findings that require the operator's own Google Cloud
 credentials and stay within that identity's permissions are generally treated as hardening
 issues rather than vulnerabilities, but we still want to hear about them. Findings in the
-DoiT API or Console itself should be reported the same way.
+DoiT API or Console itself should be reported through the same address.
 
 ## Supported versions
 
