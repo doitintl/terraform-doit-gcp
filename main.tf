@@ -133,7 +133,6 @@ resource "doit_cloudconnect_v2_gcp_connection" "this" {
   dataset_id      = local.is_dataset ? var.dataset_id : null
   role_id         = local.role_id
   feature_ids     = var.features
-  catalog_version = module.requirements.catalog_version
 
   service_account = {
     email      = google_service_account.doit.email

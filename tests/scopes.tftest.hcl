@@ -49,8 +49,8 @@ run "project_grants_the_role_on_the_project" {
   }
 
   assert {
-    condition     = doit_cloudconnect_v2_gcp_connection.this.catalog_version == "catalog-1" && doit_cloudconnect_v2_gcp_connection.this.role_id == "doit_cmp_role"
-    error_message = "the connection must register the catalog version and role DoiT returned"
+    condition     = doit_cloudconnect_v2_gcp_connection.this.role_id == "doit_cmp_role"
+    error_message = "the connection must register the role DoiT returned"
   }
 
   assert {
