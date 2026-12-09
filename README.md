@@ -19,7 +19,7 @@ provider "google" {}
 provider "doit" {}
 
 module "doit_cloudconnect" {
-  source = "github.com/doitintl/terraform-gcp-doit-cloudconnect"
+  source = "github.com/doitintl/terraform-gcp-doit"
 
   scope_kind = "gcp_project"
   project_id = "example-project"
