@@ -37,7 +37,7 @@ module "doit_cloudconnect" {
 
 ### Features
 
-Organizations and projects need `core`; datasets offer only dataset features. The features offered depend on your DoiT subscription and on the scope; the `doit_cloudconnect_gcp_requirements` data source lists them. If a feature is not offered, the plan stops and names it.
+Organizations and projects need `core`; datasets offer only dataset features. The features offered depend on your DoiT subscription and on the scope; the `doit_cloudconnect_v2_gcp_requirements` data source lists them. If a feature is not offered, the plan stops and names it.
 
 ### Billing account
 
@@ -99,7 +99,7 @@ The identity running Terraform needs to create service accounts and custom roles
 | Name | Type |
 | ---- | ---- |
 | [doit_billing_gcp_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/billing_gcp_account) | resource |
-| [doit_cloudconnect_gcp_connection.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_gcp_connection) | resource |
+| [doit_cloudconnect_v2_gcp_connection.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_v2_gcp_connection) | resource |
 | [google_bigquery_dataset_access.billing_export](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |
 | [google_bigquery_dataset_access.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |
 | [google_billing_account_iam_member.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/billing_account_iam_member) | resource |

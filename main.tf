@@ -126,7 +126,7 @@ resource "time_sleep" "iam_propagation" {
   ]
 }
 
-resource "doit_cloudconnect_gcp_connection" "this" {
+resource "doit_cloudconnect_v2_gcp_connection" "this" {
   scope_kind      = var.scope_kind
   organization_id = local.is_organization ? var.organization_id : null
   project_id      = local.is_organization ? null : var.project_id

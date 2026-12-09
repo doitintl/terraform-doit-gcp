@@ -49,7 +49,7 @@ run "project_grants_the_role_on_the_project" {
   }
 
   assert {
-    condition     = doit_cloudconnect_gcp_connection.this.catalog_version == "catalog-1" && doit_cloudconnect_gcp_connection.this.role_id == "doit_cmp_role"
+    condition     = doit_cloudconnect_v2_gcp_connection.this.catalog_version == "catalog-1" && doit_cloudconnect_v2_gcp_connection.this.role_id == "doit_cmp_role"
     error_message = "the connection must register the catalog version and role DoiT returned"
   }
 
@@ -73,7 +73,7 @@ run "organization_grants_the_role_on_the_organization" {
   }
 
   assert {
-    condition     = doit_cloudconnect_gcp_connection.this.organization_id == "123456789012"
+    condition     = doit_cloudconnect_v2_gcp_connection.this.organization_id == "123456789012"
     error_message = "an organization connection must register the organization"
   }
 }

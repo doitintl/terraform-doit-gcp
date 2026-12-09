@@ -1,6 +1,6 @@
 output "connection_id" {
   description = "ID of the Cloud Connect connection"
-  value       = doit_cloudconnect_gcp_connection.this.id
+  value       = doit_cloudconnect_v2_gcp_connection.this.id
 }
 
 output "service_account_email" {
