@@ -98,7 +98,7 @@ The identity running Terraform needs to create service accounts and custom roles
 
 | Name | Type |
 | ---- | ---- |
-| [doit_billing_gcp_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/billing_gcp_account) | resource |
+| [doit_billing_v2_gcp_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/billing_v2_gcp_account) | resource |
 | [doit_cloudconnect_v2_gcp_connection.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_v2_gcp_connection) | resource |
 | [google_bigquery_dataset_access.billing_export](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |
 | [google_bigquery_dataset_access.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |

@@ -31,7 +31,7 @@ resource "time_sleep" "billing_iam_propagation" {
   ]
 }
 
-resource "doit_billing_gcp_account" "this" {
+resource "doit_billing_v2_gcp_account" "this" {
   count = var.billing == null ? 0 : 1
 
   billing_account_id = var.billing.billing_account_id
