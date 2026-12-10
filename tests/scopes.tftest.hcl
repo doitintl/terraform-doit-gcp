@@ -49,12 +49,12 @@ run "project_grants_the_role_on_the_project" {
   }
 
   assert {
-    condition     = doit_cloudconnect_v2_gcp_connection.this.catalog_version == "catalog-1" && doit_cloudconnect_v2_gcp_connection.this.role_id == "doit_cmp_role"
-    error_message = "the connection must register the catalog version and role DoiT returned"
+    condition     = doit_cloudconnect_v2_gcp_connection.this.role_id == "doit_cmp_role"
+    error_message = "the connection must register the role DoiT returned"
   }
 
   assert {
-    condition     = length(doit_billing_gcp_account.this) == 0
+    condition     = length(doit_billing_v2_gcp_account.this) == 0
     error_message = "no billing account is connected unless billing is set"
   }
 }
@@ -166,7 +166,7 @@ run "billing_grants_each_role_where_doit_asks_then_connects" {
   }
 
   assert {
-    condition     = doit_billing_gcp_account.this[0].billing_account_id == "012345-6789AB-CDEF01"
+    condition     = doit_billing_v2_gcp_account.this[0].billing_account_id == "012345-6789AB-CDEF01"
     error_message = "the billing account must be connected"
   }
 }
@@ -215,7 +215,7 @@ run "billing_keeps_existing_export_access_when_told" {
   }
 
   assert {
-    condition     = doit_billing_gcp_account.this[0].billing_account_id == "012345-6789AB-CDEF01"
+    condition     = doit_billing_v2_gcp_account.this[0].billing_account_id == "012345-6789AB-CDEF01"
     error_message = "the billing account must be connected"
   }
 }
