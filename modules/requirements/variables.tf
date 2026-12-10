@@ -29,7 +29,3 @@ variable "features" {
 variable "bigquery_finops_location" {
   type = string
 }
-
-variable "billing" {
-  type = bool
-}

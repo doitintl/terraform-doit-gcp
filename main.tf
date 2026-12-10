@@ -14,7 +14,6 @@ module "requirements" {
   role_id                  = var.role_id
   features                 = var.features
   bigquery_finops_location = var.bigquery_finops_location
-  billing                  = var.billing != null
 }
 
 locals {
