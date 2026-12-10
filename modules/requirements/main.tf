@@ -35,7 +35,3 @@ data "doit_cloudconnect_v2_gcp_requirements" "this" {
 locals {
   artifact = one(data.doit_cloudconnect_v2_gcp_requirements.this.artifacts)
 }
-
-data "doit_billing_v2_gcp_requirements" "this" {
-  count = var.billing ? 1 : 0
-}

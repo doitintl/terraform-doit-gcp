@@ -53,17 +53,31 @@ For customers who do not buy Google Cloud through DoiT, `billing` also connects 
 
 Before applying, enable the **detailed usage cost** export of that billing account into that dataset in the Cloud Billing console. Google offers no API for this step. The module grants DoiT's service account read access to the billing account and the dataset, then connects it. DoiT activates the connection within about 40 minutes; `billing_account_status` shows `pending` until then, and the next plan shows `active` or `failed`.
 
+To connect only a billing account, without a Cloud Connect connection, use the `billing` submodule on its own:
+
+```hcl
+module "doit_billing" {
+  source = "github.com/doitintl/terraform-gcp-doit//modules/billing"
+
+  billing_account_id = "012345-6789AB-CDEF01"
+  export_project_id  = "example-project"
+  export_dataset_id  = "billing_export"
+}
+```
+
+Its outputs are `status`, `failure_reason` and `service_account_email`.
+
 ### Already connected
 
 A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, disconnect it in the Console first, then apply this module. The setup script's default service account and role IDs (`doit-cmp`, `doit_cmp_role`) then already exist: either delete them, set `service_account_id` and `role_id` to new IDs, or `terraform import` them. Once imported, Terraform owns the role's permissions and the service account's description. For a dataset, also remove the setup script's access entry for that service account from the dataset first, since dataset access entries cannot be imported.
 
-If DoiT's billing service account can already read the export dataset, for example because you connected billing in the DoiT Console, set `grant_export_access = false` in `billing`. Otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`. Dataset access entries cannot be imported, so Terraform cannot take over the existing one; it stays as you created it.
+If DoiT's billing service account can already read the export dataset, for example because you connected billing in the DoiT Console or ran its gcloud commands, set `grant_export_access = false` in `billing` (or on the `billing` submodule). Otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`. Dataset access entries cannot be imported, so Terraform cannot take over the existing one; it stays as you created it.
 
 Google keeps a deleted custom role for 7 days, and creating a role with the same ID in that time restores it with its old bindings.
 
 ### Permissions to apply
 
-The identity running Terraform needs to create service accounts and custom roles in `project_id`, to change the IAM policy of the organization, project or dataset being connected, and, for `billing`, to change the IAM policy of the billing account and the export dataset.
+The identity running Terraform needs to enable services and create service accounts in `project_id`, to create custom roles on the organization (for `gcp_organization`) or in `project_id` (for the other scopes), and to change the IAM policy of the organization, project or dataset being connected. For billing, it needs to change the IAM policy of the billing account and the access of the export dataset.
 
 ## Examples
 
@@ -92,17 +106,15 @@ The identity running Terraform needs to create service accounts and custom roles
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| billing | ./modules/billing | n/a |
 | requirements | ./modules/requirements | n/a |
 
 ## Resources
 
 | Name | Type |
 | ---- | ---- |
-| [doit_billing_v2_gcp_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/billing_v2_gcp_account) | resource |
 | [doit_cloudconnect_v2_gcp_connection.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_v2_gcp_connection) | resource |
-| [google_bigquery_dataset_access.billing_export](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |
 | [google_bigquery_dataset_access.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_access) | resource |
-| [google_billing_account_iam_member.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/billing_account_iam_member) | resource |
 | [google_organization_iam_custom_role.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/organization_iam_custom_role) | resource |
 | [google_organization_iam_member.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/organization_iam_member) | resource |
 | [google_project_iam_custom_role.dataset_project](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_custom_role) | resource |
@@ -112,7 +124,6 @@ The identity running Terraform needs to create service accounts and custom roles
 | [google_project_service.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_service) | resource |
 | [google_service_account.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account) | resource |
 | [google_service_account_iam_member.doit_impersonation](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account_iam_member) | resource |
-| [time_sleep.billing_iam_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
 | [time_sleep.iam_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
 
 ## Inputs
