@@ -22,6 +22,17 @@ jobs:
           terraform_version: 1.17.2
           terraform_wrapper: false
 
+      # TEMPORARY: provider 1.14.0 is not on the Terraform Registry yet, so this
+      # builds it from the merged provider source. Remove after the release.
+      - name: Install the unreleased provider
+        env:
+          PROVIDER_COMMIT: 1ff78d0b52f2ed9e6cad70ec63d0ae12a8b7c6c2
+          GOTOOLCHAIN: auto
+        run: |
+          dir="$HOME/.terraform.d/plugins/registry.terraform.io/doitintl/doit/1.14.0/linux_amd64"
+          GOBIN="$dir" go install "github.com/doitintl/terraform-provider-doit@${PROVIDER_COMMIT}"
+          mv "$dir/terraform-provider-doit" "$dir/terraform-provider-doit_v1.14.0"
+
       - name: Terraform fmt
         run: terraform fmt -check -recursive
 
@@ -49,6 +60,17 @@ jobs:
         with:
           terraform_version: ${{ matrix.terraform }}
           terraform_wrapper: false
+
+      # TEMPORARY: provider 1.14.0 is not on the Terraform Registry yet, so this
+      # builds it from the merged provider source. Remove after the release.
+      - name: Install the unreleased provider
+        env:
+          PROVIDER_COMMIT: 1ff78d0b52f2ed9e6cad70ec63d0ae12a8b7c6c2
+          GOTOOLCHAIN: auto
+        run: |
+          dir="$HOME/.terraform.d/plugins/registry.terraform.io/doitintl/doit/1.14.0/linux_amd64"
+          GOBIN="$dir" go install "github.com/doitintl/terraform-provider-doit@${PROVIDER_COMMIT}"
+          mv "$dir/terraform-provider-doit" "$dir/terraform-provider-doit_v1.14.0"
 
       - name: Validate module and examples
         run: |
