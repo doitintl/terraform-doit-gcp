@@ -24,19 +24,17 @@ resource "google_bigquery_dataset_access" "billing_export" {
   user_by_email = local.service_account_email
 }
 
-resource "time_sleep" "iam_propagation" {
-  create_duration = var.iam_propagation_wait
-
-  depends_on = [
-    google_billing_account_iam_member.doit,
-    google_bigquery_dataset_access.billing_export,
-  ]
-}
-
 resource "doit_billing_v2_gcp_account" "this" {
   billing_account_id = var.billing_account_id
   export_project_id  = var.export_project_id
   export_dataset_id  = var.export_dataset_id
 
-  depends_on = [time_sleep.iam_propagation]
+  timeouts = {
+    create = var.iam_propagation_timeout
+  }
+
+  depends_on = [
+    google_billing_account_iam_member.doit,
+    google_bigquery_dataset_access.billing_export,
+  ]
 }

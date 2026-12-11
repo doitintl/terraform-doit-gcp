@@ -1,19 +1,21 @@
 mock_provider "google" {}
 mock_provider "doit" {}
-mock_provider "time" {}
 
 override_module {
   target = module.requirements
   outputs = {
     catalog_version = "catalog-1"
     setup = {
-      projectId           = "example-project"
-      serviceAccountId    = "doit-cmp"
-      roleId              = "doit_cmp_role"
-      permissions         = ["resourcemanager.projects.get"]
-      impersonationMember = "serviceAccount:impersonator@example-doit.iam.gserviceaccount.com"
-      customerBinding     = "doit-cloud-connect-owner:0000000000000000000000000000000000000000000000000000000000000000"
-      enableServices      = ["cloudresourcemanager.googleapis.com", "serviceusage.googleapis.com"]
+      project_id               = "example-project"
+      service_account_id       = "doit-cmp"
+      customer_binding         = "doit-cloud-connect-owner:0000000000000000000000000000000000000000000000000000000000000000"
+      impersonation_member     = "serviceAccount:impersonator@example-doit.iam.gserviceaccount.com"
+      impersonation_role       = "roles/iam.serviceAccountTokenCreator"
+      permissions              = ["resourcemanager.projects.get"]
+      prerequisite_permissions = []
+      role_id                  = "doit_cmp_role"
+      prerequisite_role_id     = null
+      enable_services          = ["cloudresourcemanager.googleapis.com", "serviceusage.googleapis.com"]
     }
   }
 }
@@ -91,14 +93,16 @@ run "dataset_grants_the_role_on_the_dataset_and_the_project_prerequisites" {
     outputs = {
       catalog_version = "catalog-1"
       setup = {
-        projectId               = "example-project"
-        serviceAccountId        = "doit-dataset"
-        roleId                  = "doit_cmp_dataset_doit_dataset"
-        prerequisiteRoleId      = "doit_cmp_dataset_project_doit_dataset"
-        permissions             = ["bigquery.tables.getData"]
-        prerequisitePermissions = ["bigquery.jobs.create"]
-        impersonationMember     = "serviceAccount:impersonator@example-doit.iam.gserviceaccount.com"
-        customerBinding         = "doit-cloud-connect-owner:0000000000000000000000000000000000000000000000000000000000000000"
+        project_id               = "example-project"
+        service_account_id       = "doit-dataset"
+        customer_binding         = "doit-cloud-connect-owner:0000000000000000000000000000000000000000000000000000000000000000"
+        impersonation_member     = "serviceAccount:impersonator@example-doit.iam.gserviceaccount.com"
+        impersonation_role       = "roles/iam.serviceAccountTokenCreator"
+        permissions              = ["bigquery.tables.getData"]
+        prerequisite_permissions = ["bigquery.jobs.create"]
+        role_id                  = "doit_cmp_dataset_doit_dataset"
+        prerequisite_role_id     = "doit_cmp_dataset_project_doit_dataset"
+        enable_services          = []
       }
     }
   }

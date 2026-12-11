@@ -1,6 +1,5 @@
 mock_provider "google" {}
 mock_provider "doit" {}
-mock_provider "time" {}
 
 variables {
   billing_account_id = "012345-6789AB-CDEF01"

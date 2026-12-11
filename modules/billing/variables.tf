@@ -1,5 +1,5 @@
 variable "billing_account_id" {
-  description = "ID of the billing account to connect, for example `012345-6789AB-CDEF01`."
+  description = "ID of the billing account to connect, for example `012345-6789AB-CDEF01`. A connection of the same billing account and export that DoiT already holds is taken over, and destroying this module then disconnects it."
   type        = string
 }
 
@@ -19,8 +19,8 @@ variable "grant_export_access" {
   default     = true
 }
 
-variable "iam_propagation_wait" {
-  description = "How long to wait after the IAM changes before registering with DoiT. DoiT refuses a registration until Google has applied the changes, which Google documents as typically 2 minutes and sometimes 7 or more."
+variable "iam_propagation_timeout" {
+  description = "How long to keep retrying the registration with DoiT while Google applies the IAM changes. DoiT refuses a registration until then, which Google documents as typically 2 minutes and sometimes 7 or more."
   type        = string
-  default     = "7m"
+  default     = "15m"
 }

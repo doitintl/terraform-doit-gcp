@@ -10,6 +10,8 @@ It asks DoiT which permissions the selected features need, then creates in your 
 
 and registers the connection with DoiT. DoiT never receives a key.
 
+DoiT refuses the registration until Google has applied the IAM changes, which takes from seconds to several minutes. The apply retries until DoiT accepts, for at most `iam_propagation_timeout` (15 minutes by default).
+
 ## Usage
 
 ```hcl
@@ -39,6 +41,8 @@ module "doit_cloudconnect" {
 
 Organizations and projects need `core`; datasets offer only dataset features. The features offered depend on your DoiT subscription and on the scope; the `doit_cloudconnect_v2_gcp_requirements` data source lists them. If a feature is not offered, the plan stops and names it.
 
+DoiT publishes the permissions of each feature as dated policy snapshots. By default the module follows the latest snapshot, so the custom role gets new permissions on your next plan without a module upgrade. To review permission changes before they apply, set `policy_version` to a snapshot date; the role then changes only when you change that date.
+
 ### Billing account
 
 For customers who do not buy Google Cloud through DoiT, `billing` also connects a billing account:
@@ -51,7 +55,9 @@ For customers who do not buy Google Cloud through DoiT, `billing` also connects 
   }
 ```
 
-Before applying, enable the **detailed usage cost** export of that billing account into that dataset in the Cloud Billing console. Google offers no API for this step. The module grants DoiT's service account read access to the billing account and the dataset, then connects it. DoiT activates the connection within about 40 minutes; `billing_account_status` shows `pending` until then, and the next plan shows `active` or `failed`.
+Before applying, enable the **detailed usage cost** export of that billing account into that dataset in the Cloud Billing console. Google offers no API for this step. The module grants DoiT's service account read access to the billing account and the dataset, then connects it. DoiT activates the connection within about 40 minutes; `billing_account_status` shows `pending` until then, and the next plan shows `active` or `failed`. While the connection activates, DoiT refuses to disconnect it: removing `billing` or destroying the module in that time fails, so retry when the status is `active` or `failed`.
+
+If DoiT already holds a `pending` or `active` connection of the same billing account and export, for example one made in the DoiT Console, the module takes it over. Removing `billing` or destroying the module then disconnects that billing account, although Terraform did not connect it.
 
 To connect only a billing account, without a Cloud Connect connection, use the `billing` submodule on its own:
 
@@ -69,7 +75,24 @@ Its outputs are `status`, `failure_reason` and `service_account_email`.
 
 ### Already connected
 
-A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, disconnect it in the Console first, then apply this module. The setup script's default service account and role IDs (`doit-cmp`, `doit_cmp_role`) then already exist: either delete them, set `service_account_id` and `role_id` to new IDs, or `terraform import` them. Once imported, Terraform owns the role's permissions and the service account's description. For a dataset, also remove the setup script's access entry for that service account from the dataset first, since dataset access entries cannot be imported.
+A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, move it to this module in one of two ways.
+
+**Take it over.** Import the existing service account, custom role and connection, then apply. The connection keeps its ID. The module's default service account and role IDs are the setup script's (`doit-cmp`, `doit_cmp_role`); set `service_account_id` and `role_id` if yours differ.
+
+```shell
+terraform import 'module.doit_cloudconnect.google_service_account.doit' \
+  projects/example-project/serviceAccounts/doit-cmp@example-project.iam.gserviceaccount.com
+terraform import 'module.doit_cloudconnect.google_project_iam_custom_role.doit[0]' \
+  projects/example-project/roles/doit_cmp_role
+terraform import 'module.doit_cloudconnect.doit_cloudconnect_v2_gcp_connection.this' \
+  google-cloud-<unique ID of the service account>
+```
+
+For an organization, the role is `google_organization_iam_custom_role.doit[0]`. Once imported, Terraform owns the role's permissions and the service account's description.
+
+**Connect again.** Disconnect it in the Console first, then apply this module. The existing service account and role are still there: either delete them, set `service_account_id` and `role_id` to new IDs, or import them as above.
+
+For a dataset, in both cases remove the setup script's access entry for that service account from the dataset first, since dataset access entries cannot be imported.
 
 If DoiT's billing service account can already read the export dataset, for example because you connected billing in the DoiT Console or ran its gcloud commands, set `grant_export_access = false` in `billing` (or on the `billing` submodule). Otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`. Dataset access entries cannot be imported, so Terraform cannot take over the existing one; it stays as you created it.
 
@@ -92,7 +115,6 @@ The identity running Terraform needs to enable services and create service accou
 | terraform | >= 1.3 |
 | doit | >= 1.14.0 |
 | google | >= 6.0 |
-| time | ~> 0.13 |
 
 ## Providers
 
@@ -100,7 +122,6 @@ The identity running Terraform needs to enable services and create service accou
 | ---- | ------- |
 | doit | >= 1.14.0 |
 | google | >= 6.0 |
-| time | ~> 0.13 |
 
 ## Modules
 
@@ -124,7 +145,6 @@ The identity running Terraform needs to enable services and create service accou
 | [google_project_service.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_service) | resource |
 | [google_service_account.doit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account) | resource |
 | [google_service_account_iam_member.doit_impersonation](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account_iam_member) | resource |
-| [time_sleep.iam_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
 
 ## Inputs
 
@@ -133,11 +153,12 @@ The identity running Terraform needs to enable services and create service accou
 | project_id | For gcp_project, the project to connect. For gcp_dataset, the project that holds the dataset. For gcp_organization, the project that hosts the service account DoiT impersonates. | `string` | n/a | yes |
 | scope_kind | What DoiT gets access to: `gcp_organization`, `gcp_project` or `gcp_dataset`. | `string` | n/a | yes |
 | bigquery_finops_location | BigQuery location of the log-sink dataset of the `bigquery-finops` feature. Null uses DoiT's default (US). | `string` | `null` | no |
-| billing | Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Set grant_export_access to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console; otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`. Null connects no billing account. | ```object({ billing_account_id = string export_project_id = string export_dataset_id = string grant_export_access = optional(bool, true) })``` | `null` | no |
+| billing | Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Set grant_export_access to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console; otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`. A connection of the same billing account and export that DoiT already holds is taken over, and removing `billing` then disconnects it. Null connects no billing account. | ```object({ billing_account_id = string export_project_id = string export_dataset_id = string grant_export_access = optional(bool, true) })``` | `null` | no |
 | dataset_id | BigQuery dataset to connect. Required when scope_kind is gcp_dataset. | `string` | `null` | no |
 | features | Cloud Connect features to enable. Organizations and projects need `core`; datasets offer only dataset features. Which features are offered depends on your DoiT subscription and the scope; for example `attribute` is offered for projects only. | `set(string)` | ```[ "core" ]``` | no |
-| iam_propagation_wait | How long to wait after the IAM changes before registering with DoiT. DoiT refuses a registration until Google has applied the changes, which Google documents as typically 2 minutes and sometimes 7 or more. | `string` | `"7m"` | no |
+| iam_propagation_timeout | How long to keep retrying the registration with DoiT while Google applies the IAM changes. DoiT refuses a registration until then, which Google documents as typically 2 minutes and sometimes 7 or more. | `string` | `"15m"` | no |
 | organization_id | Numeric organization ID. Required when scope_kind is gcp_organization. | `string` | `null` | no |
+| policy_version | Policy snapshot (`YYYY-MM-DD`) that fixes the permissions of the custom role. Null follows DoiT's latest snapshot, so a new snapshot that adds permissions changes the role on your next plan. | `string` | `null` | no |
 | role_id | ID of the custom IAM role to create. Null uses DoiT's default. | `string` | `null` | no |
 | service_account_id | Account ID (the part of the email before `@`) of the service account to create for DoiT. Required when scope_kind is gcp_dataset; otherwise DoiT's default is used. | `string` | `null` | no |
 

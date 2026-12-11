@@ -14,19 +14,17 @@ module "requirements" {
   role_id                  = var.role_id
   features                 = var.features
   bigquery_finops_location = var.bigquery_finops_location
+  policy_version           = var.policy_version
 }
 
 locals {
   setup      = module.requirements.setup
-  sa_project = local.setup.projectId
-  role_id    = local.setup.roleId
-
-  prerequisite_permissions = lookup(local.setup, "prerequisitePermissions", [])
-  enable_services          = lookup(local.setup, "enableServices", [])
+  sa_project = local.setup.project_id
+  role_id    = local.setup.role_id
 }
 
 resource "google_project_service" "this" {
-  for_each = toset(local.enable_services)
+  for_each = toset(local.setup.enable_services)
 
   project            = local.sa_project
   service            = each.value
@@ -35,9 +33,9 @@ resource "google_project_service" "this" {
 
 resource "google_service_account" "doit" {
   project      = local.sa_project
-  account_id   = local.setup.serviceAccountId
+  account_id   = local.setup.service_account_id
   display_name = "DoiT Console"
-  description  = local.setup.customerBinding
+  description  = local.setup.customer_binding
 
   depends_on = [google_project_service.this]
 }
@@ -86,16 +84,16 @@ resource "google_bigquery_dataset_access" "doit" {
 }
 
 resource "google_project_iam_custom_role" "dataset_project" {
-  count = length(local.prerequisite_permissions) > 0 ? 1 : 0
+  count = length(local.setup.prerequisite_permissions) > 0 ? 1 : 0
 
   project     = local.sa_project
-  role_id     = local.setup.prerequisiteRoleId
+  role_id     = local.setup.prerequisite_role_id
   title       = "DoiT Console dataset project access role"
-  permissions = local.prerequisite_permissions
+  permissions = local.setup.prerequisite_permissions
 }
 
 resource "google_project_iam_member" "dataset_project" {
-  count = length(local.prerequisite_permissions) > 0 ? 1 : 0
+  count = length(local.setup.prerequisite_permissions) > 0 ? 1 : 0
 
   project = local.sa_project
   role    = google_project_iam_custom_role.dataset_project[0].name
@@ -104,25 +102,8 @@ resource "google_project_iam_member" "dataset_project" {
 
 resource "google_service_account_iam_member" "doit_impersonation" {
   service_account_id = google_service_account.doit.name
-  role               = "roles/iam.serviceAccountTokenCreator"
-  member             = local.setup.impersonationMember
-}
-
-resource "time_sleep" "iam_propagation" {
-  create_duration = var.iam_propagation_wait
-
-  triggers = {
-    role        = local.role_id
-    permissions = sha256(jsonencode(local.setup.permissions))
-  }
-
-  depends_on = [
-    google_organization_iam_member.doit,
-    google_project_iam_member.doit,
-    google_bigquery_dataset_access.doit,
-    google_project_iam_member.dataset_project,
-    google_service_account_iam_member.doit_impersonation,
-  ]
+  role               = local.setup.impersonation_role
+  member             = local.setup.impersonation_member
 }
 
 resource "doit_cloudconnect_v2_gcp_connection" "this" {
@@ -143,5 +124,16 @@ resource "doit_cloudconnect_v2_gcp_connection" "this" {
     bigquery_finops = { location = var.bigquery_finops_location }
   }
 
-  depends_on = [time_sleep.iam_propagation]
+  timeouts = {
+    create = var.iam_propagation_timeout
+    update = var.iam_propagation_timeout
+  }
+
+  depends_on = [
+    google_organization_iam_member.doit,
+    google_project_iam_member.doit,
+    google_bigquery_dataset_access.doit,
+    google_project_iam_member.dataset_project,
+    google_service_account_iam_member.doit_impersonation,
+  ]
 }

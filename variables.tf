@@ -59,8 +59,14 @@ variable "bigquery_finops_location" {
   default     = null
 }
 
+variable "policy_version" {
+  description = "Policy snapshot (`YYYY-MM-DD`) that fixes the permissions of the custom role. Null follows DoiT's latest snapshot, so a new snapshot that adds permissions changes the role on your next plan."
+  type        = string
+  default     = null
+}
+
 variable "billing" {
-  description = "Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Set grant_export_access to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console; otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`. Null connects no billing account."
+  description = "Connects a billing account to DoiT, for customers who do not buy Google Cloud through DoiT. The detailed usage cost export must already be enabled into this dataset in the Cloud Billing console, because Google offers no API for it. Set grant_export_access to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console; otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`. A connection of the same billing account and export that DoiT already holds is taken over, and removing `billing` then disconnects it. Null connects no billing account."
   type = object({
     billing_account_id  = string
     export_project_id   = string
@@ -70,8 +76,8 @@ variable "billing" {
   default = null
 }
 
-variable "iam_propagation_wait" {
-  description = "How long to wait after the IAM changes before registering with DoiT. DoiT refuses a registration until Google has applied the changes, which Google documents as typically 2 minutes and sometimes 7 or more."
+variable "iam_propagation_timeout" {
+  description = "How long to keep retrying the registration with DoiT while Google applies the IAM changes. DoiT refuses a registration until then, which Google documents as typically 2 minutes and sometimes 7 or more."
   type        = string
-  default     = "7m"
+  default     = "15m"
 }

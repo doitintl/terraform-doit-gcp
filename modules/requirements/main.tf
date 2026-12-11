@@ -9,6 +9,7 @@ data "doit_cloudconnect_v2_gcp_requirements" "this" {
   project_id      = local.is_organization ? null : var.project_id
   dataset_id      = local.is_dataset ? var.dataset_id : null
   feature_ids     = var.features
+  policy_version  = var.policy_version
 
   feature_inputs = var.bigquery_finops_location == null ? null : {
     bigquery_finops = { location = var.bigquery_finops_location }
@@ -33,5 +34,10 @@ data "doit_cloudconnect_v2_gcp_requirements" "this" {
 }
 
 locals {
-  artifact = one(data.doit_cloudconnect_v2_gcp_requirements.this.artifacts)
+  requirements = data.doit_cloudconnect_v2_gcp_requirements.this
+
+  # The default role IDs and the services to enable have no typed attribute
+  # yet, so they come from the parameters of DoiT's gcloud setup script.
+  artifact   = one([for artifact in local.requirements.artifacts : artifact if artifact.artifact_id == "gcp-gcloud-setup"])
+  parameters = jsondecode(local.artifact.parameters)
 }
