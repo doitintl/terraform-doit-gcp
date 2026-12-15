@@ -1,0 +1,139 @@
+locals {
+  is_organization = var.scope_kind == "gcp_organization"
+  is_dataset      = var.scope_kind == "gcp_dataset"
+}
+
+module "requirements" {
+  source = "./modules/requirements"
+
+  scope_kind               = var.scope_kind
+  organization_id          = var.organization_id
+  project_id               = var.project_id
+  dataset_id               = var.dataset_id
+  service_account_id       = var.service_account_id
+  role_id                  = var.role_id
+  features                 = var.features
+  bigquery_finops_location = var.bigquery_finops_location
+  policy_version           = var.policy_version
+}
+
+locals {
+  setup      = module.requirements.setup
+  sa_project = local.setup.project_id
+  role_id    = local.setup.role_id
+}
+
+resource "google_project_service" "this" {
+  for_each = toset(local.setup.enable_services)
+
+  project            = local.sa_project
+  service            = each.value
+  disable_on_destroy = false
+}
+
+resource "google_service_account" "doit" {
+  project      = local.sa_project
+  account_id   = local.setup.service_account_id
+  display_name = "DoiT Console"
+  description  = local.setup.customer_binding
+
+  depends_on = [google_project_service.this]
+}
+
+resource "google_organization_iam_custom_role" "doit" {
+  count = local.is_organization ? 1 : 0
+
+  org_id      = var.organization_id
+  role_id     = local.role_id
+  title       = "DoiT Console Service Account"
+  permissions = local.setup.permissions
+}
+
+resource "google_organization_iam_member" "doit" {
+  count = local.is_organization ? 1 : 0
+
+  org_id = var.organization_id
+  role   = google_organization_iam_custom_role.doit[0].name
+  member = google_service_account.doit.member
+}
+
+resource "google_project_iam_custom_role" "doit" {
+  count = local.is_organization ? 0 : 1
+
+  project     = local.sa_project
+  role_id     = local.role_id
+  title       = local.is_dataset ? "DoiT Console dataset access role" : "DoiT Console Service Account"
+  permissions = local.setup.permissions
+}
+
+resource "google_project_iam_member" "doit" {
+  count = var.scope_kind == "gcp_project" ? 1 : 0
+
+  project = local.sa_project
+  role    = google_project_iam_custom_role.doit[0].name
+  member  = google_service_account.doit.member
+}
+
+resource "google_bigquery_dataset_access" "doit" {
+  count = local.is_dataset ? 1 : 0
+
+  project       = local.sa_project
+  dataset_id    = var.dataset_id
+  role          = google_project_iam_custom_role.doit[0].name
+  user_by_email = google_service_account.doit.email
+}
+
+resource "google_project_iam_custom_role" "dataset_project" {
+  count = length(local.setup.prerequisite_permissions) > 0 ? 1 : 0
+
+  project     = local.sa_project
+  role_id     = local.setup.prerequisite_role_id
+  title       = "DoiT Console dataset project access role"
+  permissions = local.setup.prerequisite_permissions
+}
+
+resource "google_project_iam_member" "dataset_project" {
+  count = length(local.setup.prerequisite_permissions) > 0 ? 1 : 0
+
+  project = local.sa_project
+  role    = google_project_iam_custom_role.dataset_project[0].name
+  member  = google_service_account.doit.member
+}
+
+resource "google_service_account_iam_member" "doit_impersonation" {
+  service_account_id = google_service_account.doit.name
+  role               = local.setup.impersonation_role
+  member             = local.setup.impersonation_member
+}
+
+resource "doit_cloudconnect_v2_gcp_connection" "this" {
+  scope_kind      = var.scope_kind
+  organization_id = local.is_organization ? var.organization_id : null
+  project_id      = local.is_organization ? null : var.project_id
+  dataset_id      = local.is_dataset ? var.dataset_id : null
+  role_id         = local.role_id
+  feature_ids     = var.features
+
+  service_account = {
+    email      = google_service_account.doit.email
+    unique_id  = google_service_account.doit.unique_id
+    project_id = local.sa_project
+  }
+
+  feature_inputs = var.bigquery_finops_location == null ? null : {
+    bigquery_finops = { location = var.bigquery_finops_location }
+  }
+
+  timeouts = {
+    create = var.iam_propagation_timeout
+    update = var.iam_propagation_timeout
+  }
+
+  depends_on = [
+    google_organization_iam_member.doit,
+    google_project_iam_member.doit,
+    google_bigquery_dataset_access.doit,
+    google_project_iam_member.dataset_project,
+    google_service_account_iam_member.doit_impersonation,
+  ]
+}
