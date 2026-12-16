@@ -21,7 +21,7 @@ provider "google" {}
 provider "doit" {}
 
 module "doit_cloudconnect" {
-  source = "github.com/doitintl/terraform-gcp-doit"
+  source = "github.com/doitintl/terraform-doit-gcp"
 
   scope_kind = "gcp_project"
   project_id = "example-project"
@@ -63,7 +63,7 @@ To connect only a billing account, without a Cloud Connect connection, use the `
 
 ```hcl
 module "doit_billing" {
-  source = "github.com/doitintl/terraform-gcp-doit//modules/billing"
+  source = "github.com/doitintl/terraform-doit-gcp//modules/billing"
 
   billing_account_id = "012345-6789AB-CDEF01"
   export_project_id  = "example-project"
