@@ -37,7 +37,9 @@ locals {
   requirements = data.doit_cloudconnect_v2_gcp_requirements.this
 
   # The default role IDs and the services to enable have no typed attribute
-  # yet, so they come from the parameters of DoiT's gcloud setup script.
+  # yet, so they come from the parameters of DoiT's gcloud setup script. The
+  # parameters are null when DoiT refuses the setup; the precondition of the
+  # setup output then reports the reason.
   artifact   = one([for artifact in local.requirements.artifacts : artifact if artifact.artifact_id == "gcp-gcloud-setup"])
-  parameters = jsondecode(local.artifact.parameters)
+  parameters = jsondecode(coalesce(local.artifact.parameters, "{}"))
 }

@@ -39,7 +39,7 @@ module "doit_cloudconnect" {
 
 ### Features
 
-Organizations and projects need `core`; datasets offer only dataset features. The features offered depend on your DoiT subscription and on the scope; the `doit_cloudconnect_v2_gcp_requirements` data source lists them. If a feature is not offered, the plan stops and names it.
+Organizations and projects need `core`; datasets offer only dataset features. The features offered depend on your DoiT subscription and on the scope; the `doit_cloudconnect_v2_gcp_requirements` data source lists them. If a feature is not offered, the plan stops and says why.
 
 DoiT publishes the permissions of each feature as dated policy snapshots. By default the module follows the latest snapshot, so the custom role gets new permissions on your next plan without a module upgrade. To review permission changes before they apply, set `policy_version` to a snapshot date; the role then changes only when you change that date.
 
@@ -75,7 +75,7 @@ Its outputs are `status`, `failure_reason` and `service_account_email`.
 
 ### Already connected
 
-A scope can hold one DoiT connection. If you connected it in the DoiT Console or with DoiT's setup script, move it to this module in one of two ways.
+DoiT keeps one connection for each service account, so this module with a new service account adds a second connection to a scope that is already connected. If you connected the scope in the DoiT Console or with DoiT's setup script, move that connection to this module in one of two ways.
 
 **Take it over.** Import the existing service account, custom role and connection, then apply. The connection keeps its ID. The module's default service account and role IDs are the setup script's (`doit-cmp`, `doit_cmp_role`); set `service_account_id` and `role_id` if yours differ.
 
