@@ -14,9 +14,15 @@ variable "export_dataset_id" {
 }
 
 variable "grant_export_access" {
-  description = "Set to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console; otherwise the apply fails with `Unable to create DatasetAccess, existing object already found`."
+  description = "Set to false when DoiT's billing service account can already read the export dataset, for example after connecting billing in the DoiT Console; this skips both detection and creation of dataset grants."
   type        = bool
   default     = true
+}
+
+variable "detect_existing_export_access" {
+  description = "For a new connection, check the dataset for an existing direct grant before creating one. Keep this setting unchanged after the first apply. Setting grant_export_access to false skips both the check and the grant."
+  type        = bool
+  default     = false
 }
 
 variable "iam_propagation_timeout" {
